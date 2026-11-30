@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>ChatVault</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-icon" src="../icons/icon-32.png" width="28" height="28" alt="">
+      <div>
+        <h1 class="brand-title" data-i18n="appTitle">ChatVault</h1>
+        <p class="brand-sub" data-i18n="appSubtitle">Local Chat Exporter</p>
+      </div>
+    </div>
+    <span class="privacy-pill" data-i18n="privacyBadge">100% Local · No Servers</span>
+  </header>
+
+  <main class="panel-body">
+    <!-- Connection / Active Chat Status -->
+    <section class="card status-card" aria-labelledby="status-heading">
+      <div class="status-row">
+        <span id="status-dot" class="status-dot dot-idle" aria-hidden="true"></span>
+        <div class="status-info">
+          <div id="status-heading" class="status-label" data-i18n="statusChecking">Checking active tab...</div>
+          <div id="chat-name" class="chat-name" hidden></div>
+          <p id="status-hint" class="muted-text" hidden></p>
+        </div>
+        <button type="button" id="btn-refresh" class="btn-ghost btn-sm" data-i18n="refreshChatBtn">Refresh</button>
+      </div>
+      <div id="open-wa-wrap" class="action-row" hidden>
+        <button type="button" id="btn-open-wa" class="btn-secondary btn-full" data-i18n="openWhatsAppBtn">Open WhatsApp Web</button>
+      </div>
+    </section>
+
+    <!-- Extraction Options -->
+    <section id="options-card" class="card" aria-labelledby="options-heading">
+      <h2 id="options-heading" class="section-title" data-i18n="sectionOptions">Extraction Options</h2>
+
+      <form id="extract-form" class="form-stack">
+        <div class="date-grid">
+          <div class="field">
+            <label for="date-from" data-i18n="dateFromLabel">From date (optional)</label>
+            <input type="date" id="date-from" name="dateFrom">
+          </div>
+          <div class="field">
+            <label for="date-to" data-i18n="dateToLabel">To date (optional)</label>
+            <input type="date" id="date-to" name="dateTo">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="scroll-speed" data-i18n="speedLabel">Auto-scroll speed</label>
+          <select id="scroll-speed" name="speed">
+            <option value="safe" data-i18n="speedSafe">Gentle (best for very long chats)</option>
+            <option value="normal" selected data-i18n="speedNormal">Balanced (recommended)</option>
+            <option value="fast" data-i18n="speedFast">Fast (recent chats)</option>
+          </select>
+        </div>
+
+        <label class="check-row" for="opt-media">
+          <input type="checkbox" id="opt-media" name="includeMedia" checked>
+          <span data-i18n="includeMediaLabel">Capture loaded images &amp; stickers (for HTML, PDF &amp; ZIP)</span>
+        </label>
+
+        <label class="check-row" for="opt-system">
+          <input type="checkbox" id="opt-system" name="includeSystem">
+          <span data-i18n="includeSystemLabel">Include system notices (date markers, group changes)</span>
+        </label>
+
+        <label class="check-row" for="opt-older">
+          <input type="checkbox" id="opt-older" name="autoClickOlder" checked>
+          <span data-i18n="loadOlderBtnLabel">Auto-click 'Load older messages' from phone</span>
+        </label>
+
+        <button type="submit" id="btn-start" class="btn-primary btn-full" disabled data-i18n="startExtractBtn">
+          Extract Conversation
+        </button>
+      </form>
+    </section>
+
+    <!-- Live Extraction Progress -->
+    <section id="progress-card" class="card" hidden aria-labelledby="progress-heading">
+      <div class="progress-header">
+        <h2 id="progress-heading" class="section-title" data-i18n="progressTitle">Extracting messages...</h2>
+      </div>
+      <progress id="extract-progress" aria-labelledby="progress-heading"></progress>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-value" id="stat-messages">0</span>
+          <span class="stat-label" data-i18n="statMessages">Messages</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value" id="stat-media">0</span>
+          <span class="stat-label" data-i18n="statMedia">Media</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value stat-date" id="stat-oldest">—</span>
+          <span class="stat-label" data-i18n="statDateRange">Oldest seen</span>
+        </div>
+      </div>
+
+      <div class="progress-controls">
+        <button type="button" id="btn-pause" class="btn-secondary" data-i18n="pauseBtn">Pause</button>
+        <button type="button" id="btn-stop-keep" class="btn-primary" data-i18n="stopKeepBtn">Stop &amp; Use Collected</button>
+        <button type="button" id="btn-cancel" class="btn-danger-ghost" data-i18n="cancelBtn">Cancel</button>
+      </div>
+    </section>
+
+    <!-- Export Formats -->
+    <section id="export-card" class="card" hidden aria-labelledby="export-heading">
+      <div class="export-header">
+        <div>
+          <h2 id="export-heading" class="section-title" data-i18n="sectionExport">Download Formats</h2>
+          <p id="export-summary" class="muted-text"></p>
+        </div>
+      </div>
+      <p class="hint-text" data-i18n="exportHint">Extracted once, export to as many formats as you need.</p>
+
+      <div class="format-grid">
+        <button type="button" class="format-btn" data-format="html">
+          <span class="fmt-badge fmt-html">HTML</span>
+          <span class="fmt-title" data-i18n="fmtHtmlTitle">HTML</span>
+          <span class="fmt-desc" data-i18n="fmtHtmlDesc">Visual chat page</span>
+        </button>
+
+        <button type="button" class="format-btn" data-format="pdf">
+          <span class="fmt-badge fmt-pdf">PDF</span>
+          <span class="fmt-title" data-i18n="fmtPdfTitle">PDF</span>
+          <span class="fmt-desc" data-i18n="fmtPdfDesc">Print-ready document</span>
+        </button>
+
+        <button type="button" class="format-btn" data-format="txt">
+          <span class="fmt-badge fmt-txt">TXT</span>
+          <span class="fmt-title" data-i18n="fmtTxtTitle">TXT</span>
+          <span class="fmt-desc" data-i18n="fmtTxtDesc">Plain text transcript</span>
+        </button>
+
+        <button type="button" class="format-btn" data-format="csv">
+          <span class="fmt-badge fmt-csv">CSV</span>
+          <span class="fmt-title" data-i18n="fmtCsvTitle">CSV</span>
+          <span class="fmt-desc" data-i18n="fmtCsvDesc">Excel / Sheets ready</span>
+        </button>
+
+        <button type="button" class="format-btn" data-format="json">
+          <span class="fmt-badge fmt-json">JSON</span>
+          <span class="fmt-title" data-i18n="fmtJsonTitle">JSON</span>
+          <span class="fmt-desc" data-i18n="fmtJsonDesc">Structured data</span>
+        </button>
+
+        <button type="button" class="format-btn" data-format="zip">
+          <span class="fmt-badge fmt-zip">ZIP</span>
+          <span class="fmt-title" data-i18n="fmtZipTitle">ZIP Bundle</span>
+          <span class="fmt-desc" data-i18n="fmtZipDesc">HTML + TXT + JSON + media</span>
+        </button>
+      </div>
+
+      <div class="clear-wrap">
+        <button type="button" id="btn-clear" class="btn-ghost btn-sm" data-i18n="clearCacheBtn">Clear extracted data</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <footer class="panel-footer">
+    <p data-i18n="disclaimer">Independent local tool. Not affiliated with WhatsApp LLC or Meta Platforms, Inc.</p>
+  </footer>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# Packaged Chrome extension artifacts & private signing keys
+*.zip
+*.crx
+*.pem
+
+# Local test exports (avoid accidentally committing personal chats)
+ChatVault_*
+*.csv
+*.html.bak
+
+# Dependencies & Node tooling
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Build & source maps
+dist/
+build/
+coverage/
+*.map
+
+# OS files (macOS, Windows, Linux)
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*~
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-workspace
+*.sublime-project

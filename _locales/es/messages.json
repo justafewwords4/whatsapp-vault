@@ -1,0 +1,254 @@
+{
+  "extName": {
+    "message": "ChatVault — Exportador de Chats",
+    "description": "Nombre de la extensión en Chrome y Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "Exporta chats de WhatsApp Web en local a HTML, PDF, TXT, CSV, JSON y ZIP con filtro de fechas y medios. 100% privado.",
+    "description": "Descripción corta (máx. 132 caracteres)"
+  },
+  "actionTitle": {
+    "message": "Abrir ChatVault Exportador",
+    "description": "Tooltip del icono en la barra"
+  },
+  "appTitle": {
+    "message": "ChatVault",
+    "description": "Título de marca en encabezado"
+  },
+  "appSubtitle": {
+    "message": "Exportador Local de Chats",
+    "description": "Subtítulo en encabezado"
+  },
+  "privacyBadge": {
+    "message": "100% Local · Sin Servidores",
+    "description": "Etiqueta de privacidad"
+  },
+  "statusChecking": {
+    "message": "Verificando pestaña activa...",
+    "description": "Estado mientras verifica la pestaña"
+  },
+  "statusNotWhatsApp": {
+    "message": "Abre WhatsApp Web para comenzar",
+    "description": "Estado cuando no está en WhatsApp Web"
+  },
+  "statusNotWhatsAppHint": {
+    "message": "Cambia a una pestaña con web.whatsapp.com y abre cualquier conversación.",
+    "description": "Ayuda cuando no está en WhatsApp Web"
+  },
+  "openWhatsAppBtn": {
+    "message": "Abrir WhatsApp Web",
+    "description": "Botón para abrir WhatsApp Web"
+  },
+  "statusNoChatOpen": {
+    "message": "Ninguna conversación seleccionada",
+    "description": "Estado en WhatsApp Web sin chat abierto"
+  },
+  "statusNoChatOpenHint": {
+    "message": "Haz clic en cualquier chat de WhatsApp Web para habilitar la extracción.",
+    "description": "Ayuda para abrir un chat"
+  },
+  "statusChatReady": {
+    "message": "Conversación activa",
+    "description": "Etiqueta sobre el nombre del chat"
+  },
+  "refreshChatBtn": {
+    "message": "Actualizar",
+    "description": "Botón para volver a detectar el chat"
+  },
+  "sectionOptions": {
+    "message": "Opciones de Extracción",
+    "description": "Título de sección de opciones"
+  },
+  "dateFromLabel": {
+    "message": "Desde fecha (opcional)",
+    "description": "Etiqueta de fecha inicio"
+  },
+  "dateToLabel": {
+    "message": "Hasta fecha (opcional)",
+    "description": "Etiqueta de fecha fin"
+  },
+  "speedLabel": {
+    "message": "Velocidad de auto-scroll",
+    "description": "Etiqueta de velocidad"
+  },
+  "speedSafe": {
+    "message": "Suave (ideal para chats muy largos)",
+    "description": "Velocidad lenta/segura"
+  },
+  "speedNormal": {
+    "message": "Equilibrada (recomendada)",
+    "description": "Velocidad normal"
+  },
+  "speedFast": {
+    "message": "Rápida (chats recientes)",
+    "description": "Velocidad rápida"
+  },
+  "includeMediaLabel": {
+    "message": "Capturar imágenes y stickers cargados (HTML, PDF y ZIP)",
+    "description": "Checkbox para incluir multimedia"
+  },
+  "includeSystemLabel": {
+    "message": "Incluir avisos del sistema (fechas, cambios de grupo)",
+    "description": "Checkbox para mensajes de sistema"
+  },
+  "loadOlderBtnLabel": {
+    "message": "Pulsar automáticamente 'Mensajes más antiguos' del teléfono",
+    "description": "Checkbox para botón de mensajes antiguos"
+  },
+  "startExtractBtn": {
+    "message": "Extraer Conversación",
+    "description": "Botón principal para extraer"
+  },
+  "pauseBtn": {
+    "message": "Pausar",
+    "description": "Botón de pausa"
+  },
+  "resumeBtn": {
+    "message": "Reanudar",
+    "description": "Botón de reanudar"
+  },
+  "stopKeepBtn": {
+    "message": "Detener y Usar Capturados",
+    "description": "Detener y conservar mensajes capturados"
+  },
+  "cancelBtn": {
+    "message": "Cancelar",
+    "description": "Botón de cancelar"
+  },
+  "progressTitle": {
+    "message": "Extrayendo mensajes...",
+    "description": "Título durante la extracción"
+  },
+  "progressPaused": {
+    "message": "Extracción en pausa",
+    "description": "Título en pausa"
+  },
+  "progressDone": {
+    "message": "Extracción completada",
+    "description": "Título al finalizar"
+  },
+  "statMessages": {
+    "message": "Mensajes",
+    "description": "Contador de mensajes"
+  },
+  "statMedia": {
+    "message": "Medios",
+    "description": "Contador de medios"
+  },
+  "statDateRange": {
+    "message": "Más antiguo",
+    "description": "Fecha más antigua vista"
+  },
+  "sectionExport": {
+    "message": "Formatos de Descarga",
+    "description": "Título de sección de exportación"
+  },
+  "exportHint": {
+    "message": "Extrae una sola vez y descarga en todos los formatos que necesites.",
+    "description": "Texto de ayuda sobre múltiples formatos"
+  },
+  "fmtHtmlTitle": {
+    "message": "HTML",
+    "description": "Formato HTML"
+  },
+  "fmtHtmlDesc": {
+    "message": "Página visual del chat",
+    "description": "Descripción corta HTML"
+  },
+  "fmtPdfTitle": {
+    "message": "PDF",
+    "description": "Formato PDF"
+  },
+  "fmtPdfDesc": {
+    "message": "Documento listo para imprimir",
+    "description": "Descripción corta PDF"
+  },
+  "fmtTxtTitle": {
+    "message": "TXT",
+    "description": "Formato TXT"
+  },
+  "fmtTxtDesc": {
+    "message": "Transcripción de texto plano",
+    "description": "Descripción corta TXT"
+  },
+  "fmtCsvTitle": {
+    "message": "CSV",
+    "description": "Formato CSV"
+  },
+  "fmtCsvDesc": {
+    "message": "Compatible con Excel / Sheets",
+    "description": "Descripción corta CSV"
+  },
+  "fmtJsonTitle": {
+    "message": "JSON",
+    "description": "Formato JSON"
+  },
+  "fmtJsonDesc": {
+    "message": "Datos estructurados",
+    "description": "Descripción corta JSON"
+  },
+  "fmtZipTitle": {
+    "message": "Paquete ZIP",
+    "description": "Formato ZIP"
+  },
+  "fmtZipDesc": {
+    "message": "HTML + TXT + JSON + medios",
+    "description": "Descripción corta ZIP"
+  },
+  "clearCacheBtn": {
+    "message": "Limpiar datos extraídos",
+    "description": "Botón para limpiar caché local"
+  },
+  "toastExportSuccess": {
+    "message": "Descargado $1",
+    "description": "Notificación al descargar"
+  },
+  "toastPdfOpened": {
+    "message": "Vista de impresión abierta — elige 'Guardar como PDF'",
+    "description": "Notificación al abrir vista PDF"
+  },
+  "toastCleared": {
+    "message": "Datos locales eliminados",
+    "description": "Notificación al limpiar caché"
+  },
+  "errorGeneric": {
+    "message": "Ocurrió un error: $1",
+    "description": "Mensaje de error genérico"
+  },
+  "errorNoMessages": {
+    "message": "No se encontraron mensajes con los criterios elegidos.",
+    "description": "Error cuando no hay mensajes"
+  },
+  "errorDateRange": {
+    "message": "La fecha 'Desde' no puede ser posterior a 'Hasta'.",
+    "description": "Error de validación de fechas"
+  },
+  "printTitle": {
+    "message": "Imprimir / Guardar como PDF",
+    "description": "Título del visor de impresión"
+  },
+  "printSavePdfBtn": {
+    "message": "Imprimir / Guardar como PDF",
+    "description": "Botón principal de impresión"
+  },
+  "printToggleThemeBtn": {
+    "message": "Cambiar Claro/Oscuro",
+    "description": "Botón para alternar tema"
+  },
+  "printHint": {
+    "message": "Consejo: en el diálogo de impresión elige 'Guardar como PDF' y activa 'Gráficos en segundo plano' para conservar los colores de las burbujas.",
+    "description": "Consejo en la barra de impresión"
+  },
+  "printExportedAt": {
+    "message": "Exportado el",
+    "description": "Etiqueta de fecha de exportación"
+  },
+  "printTotalMessages": {
+    "message": "mensajes",
+    "description": "Etiqueta plural de mensajes"
+  },
+  "disclaimer": {
+    "message": "Herramienta local independiente. No afiliada a WhatsApp LLC ni a Meta Platforms, Inc.",
+    "description": "Aviso legal en pie de página"
+  }
+}

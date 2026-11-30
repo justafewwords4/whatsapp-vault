@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>ChatVault — Print / Save as PDF</title>
+  <link rel="stylesheet" href="print.css">
+</head>
+<body>
+  <div class="print-toolbar" role="region" aria-label="Print controls">
+    <div class="toolbar-main">
+      <div class="toolbar-brand">
+        <img src="../icons/icon-32.png" width="24" height="24" alt="">
+        <strong data-i18n="printTitle">Print / Save as PDF</strong>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" id="btn-theme" class="btn-secondary" data-i18n="printToggleThemeBtn">Toggle Light/Dark</button>
+        <button type="button" id="btn-print" class="btn-primary" data-i18n="printSavePdfBtn">Print / Save as PDF</button>
+      </div>
+    </div>
+    <p class="toolbar-hint" data-i18n="printHint">
+      Tip: In the print dialog, choose 'Save as PDF' as destination and enable 'Background graphics' for bubble colors.
+    </p>
+  </div>
+
+  <header class="chat-header">
+    <h1 id="doc-title">ChatVault</h1>
+    <div id="doc-meta" class="chat-meta"></div>
+  </header>
+
+  <main id="chat-container" class="chat-container"></main>
+
+  <script type="module" src="print.js"></script>
+</body>
+</html>

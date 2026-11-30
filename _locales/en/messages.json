@@ -1,0 +1,254 @@
+{
+  "extName": {
+    "message": "ChatVault — Chat Exporter",
+    "description": "Extension name displayed in Chrome and Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "Export WhatsApp Web chats locally to HTML, PDF, TXT, CSV, JSON, and ZIP with date filters and media. 100% private.",
+    "description": "Short extension description (max 132 chars)"
+  },
+  "actionTitle": {
+    "message": "Open ChatVault Exporter",
+    "description": "Tooltip on extension toolbar icon"
+  },
+  "appTitle": {
+    "message": "ChatVault",
+    "description": "Header brand title"
+  },
+  "appSubtitle": {
+    "message": "Local Chat Exporter",
+    "description": "Header subtitle"
+  },
+  "privacyBadge": {
+    "message": "100% Local · No Servers",
+    "description": "Privacy assurance pill"
+  },
+  "statusChecking": {
+    "message": "Checking active tab...",
+    "description": "Status while checking tab"
+  },
+  "statusNotWhatsApp": {
+    "message": "Open WhatsApp Web to start",
+    "description": "Status when active tab is not WhatsApp Web"
+  },
+  "statusNotWhatsAppHint": {
+    "message": "Switch to a tab with web.whatsapp.com and open any conversation.",
+    "description": "Hint when not on WhatsApp Web"
+  },
+  "openWhatsAppBtn": {
+    "message": "Open WhatsApp Web",
+    "description": "Button to open WhatsApp Web"
+  },
+  "statusNoChatOpen": {
+    "message": "No conversation selected",
+    "description": "Status when on WhatsApp Web without an open chat"
+  },
+  "statusNoChatOpenHint": {
+    "message": "Click any chat in WhatsApp Web to enable extraction.",
+    "description": "Hint to select a chat"
+  },
+  "statusChatReady": {
+    "message": "Active conversation",
+    "description": "Label above active chat title"
+  },
+  "refreshChatBtn": {
+    "message": "Refresh",
+    "description": "Refresh active chat detection"
+  },
+  "sectionOptions": {
+    "message": "Extraction Options",
+    "description": "Section title for extraction settings"
+  },
+  "dateFromLabel": {
+    "message": "From date (optional)",
+    "description": "Start date input label"
+  },
+  "dateToLabel": {
+    "message": "To date (optional)",
+    "description": "End date input label"
+  },
+  "speedLabel": {
+    "message": "Auto-scroll speed",
+    "description": "Scroll speed select label"
+  },
+  "speedSafe": {
+    "message": "Gentle (best for very long chats)",
+    "description": "Slow/safe scroll option"
+  },
+  "speedNormal": {
+    "message": "Balanced (recommended)",
+    "description": "Normal scroll option"
+  },
+  "speedFast": {
+    "message": "Fast (recent chats)",
+    "description": "Fast scroll option"
+  },
+  "includeMediaLabel": {
+    "message": "Capture loaded images & stickers (for HTML, PDF & ZIP)",
+    "description": "Checkbox label for capturing media"
+  },
+  "includeSystemLabel": {
+    "message": "Include system notices (date markers, group changes)",
+    "description": "Checkbox label for system messages"
+  },
+  "loadOlderBtnLabel": {
+    "message": "Auto-click 'Load older messages' from phone",
+    "description": "Checkbox label for clicking older messages button"
+  },
+  "startExtractBtn": {
+    "message": "Extract Conversation",
+    "description": "Primary button to start extraction"
+  },
+  "pauseBtn": {
+    "message": "Pause",
+    "description": "Pause extraction button"
+  },
+  "resumeBtn": {
+    "message": "Resume",
+    "description": "Resume extraction button"
+  },
+  "stopKeepBtn": {
+    "message": "Stop & Use Collected",
+    "description": "Stop extraction early and keep collected messages"
+  },
+  "cancelBtn": {
+    "message": "Cancel",
+    "description": "Cancel extraction button"
+  },
+  "progressTitle": {
+    "message": "Extracting messages...",
+    "description": "Heading during active extraction"
+  },
+  "progressPaused": {
+    "message": "Extraction paused",
+    "description": "Heading when paused"
+  },
+  "progressDone": {
+    "message": "Extraction complete",
+    "description": "Heading when done"
+  },
+  "statMessages": {
+    "message": "Messages",
+    "description": "Stat label for message count"
+  },
+  "statMedia": {
+    "message": "Media",
+    "description": "Stat label for media count"
+  },
+  "statDateRange": {
+    "message": "Oldest seen",
+    "description": "Stat label for oldest date seen"
+  },
+  "sectionExport": {
+    "message": "Download Formats",
+    "description": "Section heading for format download buttons"
+  },
+  "exportHint": {
+    "message": "Extracted once, export to as many formats as you need.",
+    "description": "Helper text for multi-format export"
+  },
+  "fmtHtmlTitle": {
+    "message": "HTML",
+    "description": "HTML format title"
+  },
+  "fmtHtmlDesc": {
+    "message": "Visual chat page",
+    "description": "HTML format short description"
+  },
+  "fmtPdfTitle": {
+    "message": "PDF",
+    "description": "PDF format title"
+  },
+  "fmtPdfDesc": {
+    "message": "Print-ready document",
+    "description": "PDF format short description"
+  },
+  "fmtTxtTitle": {
+    "message": "TXT",
+    "description": "TXT format title"
+  },
+  "fmtTxtDesc": {
+    "message": "Plain text transcript",
+    "description": "TXT format short description"
+  },
+  "fmtCsvTitle": {
+    "message": "CSV",
+    "description": "CSV format title"
+  },
+  "fmtCsvDesc": {
+    "message": "Excel / Sheets ready",
+    "description": "CSV format short description"
+  },
+  "fmtJsonTitle": {
+    "message": "JSON",
+    "description": "JSON format title"
+  },
+  "fmtJsonDesc": {
+    "message": "Structured data",
+    "description": "JSON format short description"
+  },
+  "fmtZipTitle": {
+    "message": "ZIP Bundle",
+    "description": "ZIP format title"
+  },
+  "fmtZipDesc": {
+    "message": "HTML + TXT + JSON + media",
+    "description": "ZIP format short description"
+  },
+  "clearCacheBtn": {
+    "message": "Clear extracted data",
+    "description": "Button to clear local cached extraction"
+  },
+  "toastExportSuccess": {
+    "message": "Downloaded $1",
+    "description": "Toast when download starts"
+  },
+  "toastPdfOpened": {
+    "message": "Print view opened — choose 'Save as PDF'",
+    "description": "Toast when PDF print tab opens"
+  },
+  "toastCleared": {
+    "message": "Local extraction data cleared",
+    "description": "Toast when local cache is cleared"
+  },
+  "errorGeneric": {
+    "message": "Something went wrong: $1",
+    "description": "Generic error message"
+  },
+  "errorNoMessages": {
+    "message": "No messages matched the selected criteria.",
+    "description": "Error when 0 messages extracted"
+  },
+  "errorDateRange": {
+    "message": "'From date' cannot be later than 'To date'.",
+    "description": "Validation error for dates"
+  },
+  "printTitle": {
+    "message": "Print / Save as PDF",
+    "description": "Print viewer title"
+  },
+  "printSavePdfBtn": {
+    "message": "Print / Save as PDF",
+    "description": "Button in print viewer"
+  },
+  "printToggleThemeBtn": {
+    "message": "Toggle Light/Dark",
+    "description": "Theme toggle in print viewer"
+  },
+  "printHint": {
+    "message": "Tip: In the print dialog, choose 'Save as PDF' as destination and enable 'Background graphics' for bubble colors.",
+    "description": "Hint in print viewer toolbar"
+  },
+  "printExportedAt": {
+    "message": "Exported on",
+    "description": "Metadata label in exported document"
+  },
+  "printTotalMessages": {
+    "message": "messages",
+    "description": "Plural label for message count"
+  },
+  "disclaimer": {
+    "message": "Independent local tool. Not affiliated with WhatsApp LLC or Meta Platforms, Inc.",
+    "description": "Footer disclaimer"
+  }
+}
