@@ -87,6 +87,10 @@
     "message": "Capturar imágenes y stickers cargados (HTML, PDF y ZIP)",
     "description": "Checkbox para incluir multimedia"
   },
+  "downloadFilesLabel": {
+    "message": "Descargar videos, audios, notas de voz y documentos (PDF, Word, etc.)",
+    "description": "Checkbox para descargar videos, audios, notas de voz y documentos"
+  },
   "includeSystemLabel": {
     "message": "Incluir avisos del sistema (fechas, cambios de grupo)",
     "description": "Checkbox para mensajes de sistema"

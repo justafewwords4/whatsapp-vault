@@ -32,6 +32,7 @@ const els = {
   extractForm: document.getElementById('extract-form'),
   speed: document.getElementById('scroll-speed'),
   optMedia: document.getElementById('opt-media'),
+  optFiles: document.getElementById('opt-files'),
   optSystem: document.getElementById('opt-system'),
   optOlder: document.getElementById('opt-older'),
   btnStart: document.getElementById('btn-start'),
@@ -86,6 +87,7 @@ async function loadSettings() {
     if (!settings) return;
     if (settings.speed) els.speed.value = settings.speed;
     if (typeof settings.includeMedia === 'boolean') els.optMedia.checked = settings.includeMedia;
+    if (typeof settings.downloadFiles === 'boolean') els.optFiles.checked = settings.downloadFiles;
     if (typeof settings.includeSystem === 'boolean') els.optSystem.checked = settings.includeSystem;
     if (typeof settings.autoClickOlder === 'boolean') els.optOlder.checked = settings.autoClickOlder;
   } catch (err) {
@@ -99,6 +101,7 @@ async function saveSettings() {
       settings: {
         speed: els.speed.value,
         includeMedia: els.optMedia.checked,
+        downloadFiles: els.optFiles.checked,
         includeSystem: els.optSystem.checked,
         autoClickOlder: els.optOlder.checked,
       },
@@ -311,7 +314,7 @@ els.btnRefresh.addEventListener('click', async () => {
   await refreshActiveTabStatus();
 });
 
-for (const input of [els.speed, els.optMedia, els.optSystem, els.optOlder]) {
+for (const input of [els.speed, els.optMedia, els.optFiles, els.optSystem, els.optOlder]) {
   input.addEventListener('change', saveSettings);
 }
 
@@ -342,6 +345,7 @@ els.extractForm.addEventListener('submit', async (e) => {
       dateTo: null,
       speed: els.speed.value,
       includeMedia: els.optMedia.checked,
+      downloadFiles: els.optFiles.checked,
       includeSystem: els.optSystem.checked,
       autoClickOlder: els.optOlder.checked,
     },

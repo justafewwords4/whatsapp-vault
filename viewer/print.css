@@ -230,6 +230,17 @@ button {
   max-height: 140px;
 }
 
+.msg-attachment-badge {
+  display: inline-block;
+  margin: 4px 0 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--quote-bg);
+  border-left: 3px solid var(--quote-border);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
 .msg-text {
   font-size: 0.94rem;
   white-space: pre-wrap;

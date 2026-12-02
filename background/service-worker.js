@@ -28,6 +28,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       settings: {
         speed: 'normal',
         includeMedia: true,
+        downloadFiles: true,
         includeSystem: false,
         autoClickOlder: true,
       },
@@ -75,6 +76,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse({ ok: false, error: 'Tab is not WhatsApp Web' });
           return;
         }
+        await chrome.scripting.executeScript({
+          target: { tabId },
+          files: ['content/media-hook.js'],
+          world: 'MAIN',
+        });
         await chrome.scripting.executeScript({
           target: { tabId },
           files: ['content/content.js'],

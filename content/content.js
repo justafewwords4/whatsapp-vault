@@ -313,6 +313,558 @@
     };
   }
 
+  // ---------- MAIN-World Media Hook Bridge ----------
+
+  let hookSeq = 0;
+
+  function sendHookRequest(action, payload = {}, timeoutMs = 2500) {
+    if (typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') {
+      return Promise.resolve({ ok: false });
+    }
+    const requestId = `cv_req_${++hookSeq}_${Date.now()}`;
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (res) => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('chatvault:res', onRes);
+        clearTimeout(timer);
+        resolve(res);
+      };
+      const onRes = (ev) => {
+        if (ev?.detail?.requestId === requestId) {
+          done(ev.detail);
+        }
+      };
+      const timer = setTimeout(() => done({ ok: false, timedOut: true }), timeoutMs);
+      window.addEventListener('chatvault:res', onRes);
+      window.dispatchEvent(
+        new CustomEvent('chatvault:req', {
+          detail: { requestId, action, ...payload },
+        })
+      );
+    });
+  }
+
+  async function setMediaHookActive(active) {
+    await sendHookRequest('SET_ACTIVE', { active }, 1000);
+  }
+
+  async function readBlobFromHook(url, filename = '') {
+    if (!url || !url.startsWith('blob:')) return null;
+    const res = await sendHookRequest('READ_BLOB', { url, filename }, 4000);
+    return res?.ok && res.dataUrl ? res : null;
+  }
+
+  function findOpenMediaViewer() {
+    const explicit = document.querySelector('[data-testid="media-viewer"]');
+    if (explicit) return explicit;
+    const closeIcon = document.querySelector('[data-icon="x-viewer"], [data-icon="x-alt"]');
+    if (closeIcon) {
+      // Climb to the overlay container (direct child of #app or body)
+      let cur = closeIcon;
+      while (cur.parentElement && cur.parentElement !== document.body && cur.parentElement.id !== 'app') {
+        cur = cur.parentElement;
+      }
+      return cur;
+    }
+    return null;
+  }
+
+  function closeMediaViewerIfOpen() {
+    const closeBtn = document.querySelector(
+      '[data-testid="media-viewer"] [data-icon="x-viewer"], [data-testid="media-viewer"] [data-icon="x"], [data-icon="x-viewer"], [data-icon="x-alt"], [data-testid="btn-closer-drawer"]'
+    );
+    if (closeBtn) {
+      (closeBtn.closest('button, [role="button"]') || closeBtn).click();
+      return true;
+    }
+    const viewer = findOpenMediaViewer();
+    if (viewer) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+      return true;
+    }
+    return false;
+  }
+
+  function findViewerDownloadButton(viewerRoot) {
+    const root = viewerRoot || document;
+    const mainPane = getMainPane();
+    const selectors = [
+      '[data-icon="download"]',
+      '[data-icon="media-download"]',
+      '[data-icon="media-download-doc"]',
+      '[data-icon*="download"]',
+      'button[aria-label*="Download" i]',
+      'button[aria-label*="Descargar" i]',
+      '[role="button"][aria-label*="Download" i]',
+      '[role="button"][aria-label*="Descargar" i]',
+      '[title*="Download" i]',
+      '[title*="Descargar" i]',
+    ];
+    for (const sel of selectors) {
+      const nodes = root.querySelectorAll(sel);
+      for (const node of nodes) {
+        if (mainPane && mainPane.contains(node)) continue;
+        return node.closest('button, [role="button"]') || node;
+      }
+    }
+    return null;
+  }
+
+  function pauseAllAudioAndVideo(rowEl) {
+    try {
+      const pauseIcon = rowEl?.querySelector('[data-icon="audio-pause"], [data-testid="audio-pause"]');
+      if (pauseIcon) {
+        (pauseIcon.closest('button, [role="button"]') || pauseIcon).click();
+      }
+      for (const el of document.querySelectorAll('audio, video')) {
+        try {
+          if (!el.paused) el.pause();
+        } catch {
+          // Ignore
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  async function triggerAndCaptureAttachment(clickTarget, rowEl, opts) {
+    if (!clickTarget || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') {
+      return null;
+    }
+    const captureId = `cv_cap_${++hookSeq}_${Date.now()}`;
+    const timeoutMs = opts.timeoutMs || 5500;
+
+    let settled = false;
+    let resolveCapture;
+    const capturePromise = new Promise((resolve) => {
+      resolveCapture = (val) => {
+        if (settled) return;
+        settled = true;
+        resolve(val);
+      };
+    });
+
+    const onCapture = (ev) => {
+      if (ev?.detail?.captureId === captureId) {
+        window.removeEventListener('chatvault:capture', onCapture);
+        clearTimeout(fallbackTimer);
+        resolveCapture(ev.detail);
+      }
+    };
+
+    const fallbackTimer = setTimeout(() => {
+      window.removeEventListener('chatvault:capture', onCapture);
+      resolveCapture({ ok: false, timedOut: true });
+    }, timeoutMs + 800);
+
+    window.addEventListener('chatvault:capture', onCapture);
+
+    const armed = await sendHookRequest(
+      'ARM_CAPTURE',
+      {
+        captureId,
+        expectedKind: opts.expectedKind,
+        suppressDownload: Boolean(opts.suppressDownload),
+        muteAutoPlay: Boolean(opts.muteAutoPlay),
+        timeoutMs,
+      },
+      1200
+    );
+
+    if (!armed?.ok) {
+      window.removeEventListener('chatvault:capture', onCapture);
+      clearTimeout(fallbackTimer);
+      return null;
+    }
+
+    try {
+      clickTarget.click();
+    } catch {
+      await sendHookRequest('DISARM_CAPTURE', {}, 500);
+      window.removeEventListener('chatvault:capture', onCapture);
+      clearTimeout(fallbackTimer);
+      return null;
+    }
+
+    // Modern WhatsApp Web opens a full-screen PDF/Media Preview Viewer on card click.
+    // Watch briefly for a viewer overlay: either grab its embedded blob iframe or click its Download button.
+    let viewerFallbackResult = null;
+    if (opts.expectedKind === 'document' || opts.expectedKind === 'video') {
+      let clickedViewerDl = false;
+      for (let poll = 0; poll < 10 && !settled && !state.stopMode; poll++) {
+        await sleep(220);
+        if (settled) break;
+        const viewer = findOpenMediaViewer();
+        if (!viewer) continue;
+
+        if (opts.expectedKind === 'document') {
+          const embed = viewer.querySelector('iframe[src^="blob:"], embed[src^="blob:"], object[data^="blob:"]');
+          const embedUrl = embed?.getAttribute('src') || embed?.getAttribute('data') || '';
+          if (embedUrl.startsWith('blob:')) {
+            const blobRes = await readBlobFromHook(embedUrl, opts.fallbackFilename || 'document.pdf');
+            if (blobRes?.dataUrl) {
+              viewerFallbackResult = blobRes;
+              await sendHookRequest('DISARM_CAPTURE', {}, 500);
+              resolveCapture(blobRes);
+              break;
+            }
+          }
+        }
+
+        if (!clickedViewerDl) {
+          const dlBtn = findViewerDownloadButton(viewer);
+          if (dlBtn) {
+            clickedViewerDl = true;
+            dlBtn.click();
+          }
+        }
+      }
+    }
+
+    const result = viewerFallbackResult || (await capturePromise);
+
+    if (opts.expectedKind === 'audio') {
+      pauseAllAudioAndVideo(rowEl);
+    } else if (opts.expectedKind === 'video' || opts.expectedKind === 'document') {
+      pauseAllAudioAndVideo(rowEl);
+      await sleep(120);
+      closeMediaViewerIfOpen();
+    }
+
+    return result?.ok && result.dataUrl ? result : null;
+  }
+
+  const DOC_EXT_RE = /\.(pdf|docx?|xlsx?|pptx?|csv|txt|zip|rar|7z|odt|ods|odp|rtf|epub|xml|json)$/i;
+
+  function extractDocumentFilename(rowEl) {
+    const titleSpans = rowEl.querySelectorAll('span[title], div[title]');
+    for (const s of titleSpans) {
+      if (s.closest('[data-testid="quoted-message"], [data-testid="msg-meta"]')) continue;
+      const t = (s.getAttribute('title') || '').trim();
+      if (t && DOC_EXT_RE.test(t)) return t;
+    }
+    const dirEls = rowEl.querySelectorAll('span[dir="auto"], span[dir="ltr"], div[dir="auto"], span');
+    for (const el of dirEls) {
+      if (el.closest('[data-testid="quoted-message"], [data-testid="msg-meta"], [data-testid="author"]')) continue;
+      if (el.children && el.children.length > 0) continue;
+      const t = (el.textContent || '').trim();
+      if (t && t.length <= 180 && DOC_EXT_RE.test(t)) return t;
+    }
+    const ariaEls = rowEl.querySelectorAll('[aria-label]');
+    for (const el of ariaEls) {
+      if (el.closest('[data-testid="quoted-message"], [data-testid="msg-meta"]')) continue;
+      const m = (el.getAttribute('aria-label') || '').match(/"([^"]+\.[a-z0-9]{2,5})"/i);
+      if (m && DOC_EXT_RE.test(m[1])) return m[1].trim();
+    }
+    return (
+      rowEl.querySelector('span[title]')?.getAttribute('title')?.trim() ||
+      'document'
+    );
+  }
+
+  function hasDocumentCardSignature(rowEl) {
+    if (
+      rowEl.querySelector(
+        '[data-testid="document-thumb"], [data-testid="document-thumbnail"], [data-testid="audio-file"], [data-icon^="document"], [data-icon^="doc-"], [data-icon="media-download-doc"], [data-icon="audio-download"]'
+      )
+    ) {
+      return true;
+    }
+
+    // Check for explicit document filename in title/text (e.g., "Contrato.pdf", "Reporte.docx")
+    const titleEls = rowEl.querySelectorAll('span[title], div[title]');
+    for (const el of titleEls) {
+      if (el.closest('[data-testid="quoted-message"], [data-testid="msg-meta"]')) continue;
+      if (DOC_EXT_RE.test((el.getAttribute('title') || '').trim())) return true;
+    }
+
+    // Check aria-label mentioning Download/Descargar of a document or PDF
+    if (
+      hasAriaMatch(
+        rowEl,
+        /(download|descargar).*\.(pdf|docx?|xlsx?|pptx?|csv|txt|zip|rar)|\b(pdf|document|documento)\b/i
+      )
+    ) {
+      return true;
+    }
+
+    // Check WhatsApp document metadata pattern (e.g. "PDF · 12 páginas · 1.2 MB" or "DOCX · 45 kB")
+    const spans = rowEl.querySelectorAll('span');
+    let hasDocTypeWord = false;
+    let hasSizeOrPages = false;
+    for (const s of spans) {
+      if (s.closest('[data-testid="quoted-message"], [data-testid="msg-meta"], [data-testid="author"]')) continue;
+      const t = (s.textContent || '').trim();
+      if (!t || t.length > 180) continue;
+      if (DOC_EXT_RE.test(t) && !/\shttps?:\/\//i.test(t) && !/^https?:\/\//i.test(t)) {
+        // Standalone filename span inside a document card (not a sentence)
+        if (!/[!?]\s/.test(t)) return true;
+      }
+      if (/\b(PDF|DOCX?|XLSX?|PPTX?|CSV|ZIP|RAR|TXT|ODT|ODS)\b/i.test(t)) hasDocTypeWord = true;
+      if (/\b\d+([.,]\d+)?\s*(B|KB|kB|MB|GB)\b|\b(page|pages|p[aá]gina|p[aá]ginas|hoja|hojas|sheet|sheets)\b/i.test(t)) {
+        hasSizeOrPages = true;
+      }
+    }
+    if (hasDocTypeWord && hasSizeOrPages) return true;
+
+    return false;
+  }
+
+  function findClickableTrigger(rowEl, selectors) {
+    for (const sel of selectors) {
+      const nodes = rowEl.querySelectorAll(sel);
+      for (const node of nodes) {
+        if (node.closest('[data-testid="quoted-message"], [data-testid="msg-meta"]')) continue;
+        // Skip message context menu / reaction / forward chrome buttons
+        const aria = (node.getAttribute('aria-label') || node.closest('[aria-label]')?.getAttribute('aria-label') || '').toLowerCase();
+        if (/context menu|men[uú] contextual|react|reaccionar|forward|reenviar/i.test(aria)) continue;
+        // Never click an external hyperlink inside a message caption/preview
+        const anchor = node.closest('a[href]');
+        if (anchor && /^https?:/i.test(anchor.getAttribute('href') || '')) continue;
+        return node.closest('button, [role="button"]') || node;
+      }
+    }
+    return null;
+  }
+
+  function findDocumentTrigger(rowEl) {
+    const primary = findClickableTrigger(rowEl, [
+      '[data-icon="audio-download"]',
+      '[data-icon="media-download-doc"]',
+      '[data-icon="download"]',
+      '[data-icon*="download"]',
+      '[aria-label*="Download" i]',
+      '[aria-label*="Descargar" i]',
+      '[data-testid="document-thumb"]',
+      '[data-testid="document-thumbnail"]',
+      '[data-icon^="document"]',
+      '[data-icon^="doc-"]',
+    ]);
+    if (primary) return primary;
+
+    // Fallback for sent PDFs/docs where clicking the document card button itself triggers download
+    const buttons = rowEl.querySelectorAll('button, [role="button"]');
+    for (const btn of buttons) {
+      if (btn.closest('[data-testid="quoted-message"], [data-testid="msg-meta"], [data-testid="author"]')) continue;
+      if (btn.querySelector('[data-icon="down-context"], [data-icon="reactions"], [data-icon="forward-chat"]')) continue;
+      const aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+      if (/context menu|men[uú]|react|reaccionar|forward|reenviar|emoji/i.test(aria)) continue;
+      const anchor = btn.closest('a[href]');
+      if (anchor && /^https?:/i.test(anchor.getAttribute('href') || '')) continue;
+      const txt = (btn.textContent || '').trim();
+      if (DOC_EXT_RE.test(txt) || /\b(PDF|DOCX?|XLSX?|PPTX?|KB|kB|MB)\b/i.test(txt)) {
+        return btn;
+      }
+    }
+    return null;
+  }
+
+  async function captureFullAttachment(rowEl, msgType, mediaItems, mediaCache, attemptedSet, rowKey, options) {
+    if (!options.downloadFiles || state.stopMode) return;
+
+    // 1. Audio / Voice Notes
+    if (msgType === 'audio') {
+      const alreadyHasAudio = mediaItems.some((m) => m.kind === 'audio');
+      if (alreadyHasAudio) return;
+
+      const audioEl = rowEl.querySelector('audio');
+      const existingSrc =
+        audioEl?.currentSrc ||
+        audioEl?.src ||
+        audioEl?.querySelector('source')?.src ||
+        '';
+
+      if (existingSrc && existingSrc.startsWith('blob:')) {
+        const cached = mediaCache.get(existingSrc);
+        if (cached) {
+          mediaItems.push(cached);
+          return;
+        }
+        const res = await readBlobFromHook(existingSrc, 'audio.ogg');
+        if (res?.dataUrl) {
+          const item = {
+            kind: 'audio',
+            mime: res.mime || 'audio/ogg',
+            dataUrl: res.dataUrl,
+            filename: res.filename || 'voice_note.ogg',
+            size: res.size || 0,
+            alt: 'Audio',
+          };
+          mediaCache.set(existingSrc, item);
+          mediaItems.push(item);
+          return;
+        }
+      }
+
+      if (attemptedSet.has(`audio::${rowKey}`)) return;
+      attemptedSet.add(`audio::${rowKey}`);
+
+      const trigger = findClickableTrigger(rowEl, [
+        '[data-icon="media-download"]',
+        '[data-testid="audio-play"]',
+        '[data-icon="audio-play"]',
+        'button[aria-label*="voice" i]',
+        'button[aria-label*="voz" i]',
+        'button[aria-label*="audio" i]',
+      ]);
+      if (!trigger) return;
+
+      const captured = await triggerAndCaptureAttachment(trigger, rowEl, {
+        expectedKind: 'audio',
+        muteAutoPlay: true,
+        suppressDownload: false,
+        timeoutMs: 5000,
+      });
+      if (captured?.dataUrl) {
+        const item = {
+          kind: 'audio',
+          mime: captured.mime || 'audio/ogg',
+          dataUrl: captured.dataUrl,
+          filename: captured.filename || 'voice_note.ogg',
+          size: captured.size || 0,
+          alt: 'Audio',
+        };
+        if (captured.url) mediaCache.set(captured.url, item);
+        mediaItems.push(item);
+      }
+      return;
+    }
+
+    // 2. Videos / GIFs
+    if (msgType === 'video') {
+      const alreadyHasVideo = mediaItems.some((m) => m.kind === 'video');
+      if (alreadyHasVideo) return;
+
+      const videoEl = rowEl.querySelector('video');
+      const existingSrc =
+        videoEl?.currentSrc ||
+        videoEl?.src ||
+        videoEl?.querySelector('source')?.src ||
+        '';
+
+      if (existingSrc && existingSrc.startsWith('blob:')) {
+        const cached = mediaCache.get(existingSrc);
+        if (cached) {
+          mediaItems.push(cached);
+          return;
+        }
+        const res = await readBlobFromHook(existingSrc, 'video.mp4');
+        if (res?.dataUrl) {
+          const item = {
+            kind: 'video',
+            mime: res.mime || 'video/mp4',
+            dataUrl: res.dataUrl,
+            filename: res.filename || 'video.mp4',
+            size: res.size || 0,
+            alt: 'Video',
+          };
+          mediaCache.set(existingSrc, item);
+          mediaItems.push(item);
+          return;
+        }
+      }
+
+      if (attemptedSet.has(`video::${rowKey}`)) return;
+      attemptedSet.add(`video::${rowKey}`);
+
+      // Prefer inline download button before play button (play may open fullscreen viewer)
+      const trigger = findClickableTrigger(rowEl, [
+        '[data-icon="media-download"]',
+        '[data-testid="media-play"]',
+        '[data-icon="media-play"]',
+        'button[aria-label*="video" i]',
+      ]);
+      if (!trigger) return;
+
+      const captured = await triggerAndCaptureAttachment(trigger, rowEl, {
+        expectedKind: 'video',
+        muteAutoPlay: true,
+        suppressDownload: false,
+        timeoutMs: 6500,
+      });
+      if (captured?.dataUrl) {
+        const item = {
+          kind: 'video',
+          mime: captured.mime || 'video/mp4',
+          dataUrl: captured.dataUrl,
+          filename: captured.filename || 'video.mp4',
+          size: captured.size || 0,
+          alt: 'Video',
+        };
+        if (captured.url) mediaCache.set(captured.url, item);
+        mediaItems.push(item);
+      }
+      return;
+    }
+
+    // 3. Documents (PDF, Word, Excel, PowerPoint, ZIP, TXT, etc.)
+    if (msgType === 'document') {
+      const alreadyHasDoc = mediaItems.some((m) => m.kind === 'document');
+      if (alreadyHasDoc) return;
+      if (attemptedSet.has(`doc::${rowKey}`)) return;
+      attemptedSet.add(`doc::${rowKey}`);
+
+      const docName = extractDocumentFilename(rowEl);
+      const trigger = findDocumentTrigger(rowEl);
+      if (!trigger) {
+        console.warn('[ChatVault] Document detected but no clickable trigger found:', docName);
+        return;
+      }
+
+      const captured = await triggerAndCaptureAttachment(trigger, rowEl, {
+        expectedKind: 'document',
+        suppressDownload: true,
+        muteAutoPlay: false,
+        timeoutMs: 8000,
+        fallbackFilename: docName,
+      });
+      console.info('[ChatVault] Document capture result:', {
+        docName,
+        triggerTag: trigger.tagName,
+        triggerAria: trigger.getAttribute('aria-label') || '',
+        captured: Boolean(captured?.dataUrl),
+        mime: captured?.mime || null,
+        size: captured?.size || 0,
+      });
+      if (captured?.dataUrl) {
+        const item = {
+          kind: 'document',
+          mime: captured.mime || 'application/octet-stream',
+          dataUrl: captured.dataUrl,
+          filename: captured.filename || docName || 'document',
+          size: captured.size || 0,
+          alt: captured.filename || docName || 'Document',
+        };
+        if (captured.url) mediaCache.set(captured.url, item);
+        mediaItems.push(item);
+      }
+      return;
+    }
+
+    // 4. Undownloaded images showing a download button
+    if (msgType === 'image' && mediaItems.length === 0) {
+      if (attemptedSet.has(`img::${rowKey}`)) return;
+      const trigger = findClickableTrigger(rowEl, ['[data-icon="media-download"]']);
+      if (!trigger) return;
+      attemptedSet.add(`img::${rowKey}`);
+
+      const captured = await triggerAndCaptureAttachment(trigger, rowEl, {
+        expectedKind: 'image',
+        suppressDownload: false,
+        muteAutoPlay: false,
+        timeoutMs: 5000,
+      });
+      if (captured?.dataUrl) {
+        const item = buildMediaItem(captured.dataUrl, { alt: 'Image' });
+        if (captured.url) mediaCache.set(captured.url, item);
+        mediaItems.push(item);
+      }
+    }
+  }
+
   // ---------- Media Capture ----------
 
   function drawSourceToDataUrl(source, width, height, preferPng = false) {
@@ -471,6 +1023,12 @@
       }
     } else if (url.startsWith('blob:')) {
       dataUrl = await blobUrlToDataUrl(url);
+      if (!dataUrl) {
+        const fromHook = await readBlobFromHook(url, alt);
+        if (fromHook?.dataUrl && fromHook.dataUrl.startsWith('data:image/')) {
+          dataUrl = fromHook.dataUrl;
+        }
+      }
       if (!dataUrl && imgEl) dataUrl = imgElementToDataUrl(imgEl);
     } else if (url.startsWith('https://') || url.startsWith('http://')) {
       if (imgEl) dataUrl = imgElementToDataUrl(imgEl);
@@ -638,16 +1196,9 @@
       return { type: 'video', attachmentLabel: text ? '' : '[Video]' };
     }
 
-    // 3. Documents
-    if (
-      rowEl.querySelector(
-        '[data-testid="document-thumb"], [data-testid="audio-file"], [data-icon^="document"], [data-icon="media-download-doc"], [data-icon="audio-download"]'
-      )
-    ) {
-      const docName =
-        rowEl.querySelector('span[title]')?.getAttribute('title') ||
-        rowEl.querySelector('[dir="auto"]')?.textContent?.trim() ||
-        'Document';
+    // 3. Documents (check before Images because WhatsApp renders page-1 preview thumbnails on PDFs)
+    if (hasDocumentCardSignature(rowEl)) {
+      const docName = extractDocumentFilename(rowEl);
       return { type: 'document', attachmentLabel: `[Document: ${docName}]` };
     }
 
@@ -862,7 +1413,15 @@
     return null;
   }
 
-  async function parseRowElement(rowEl, chatName, options, mediaCache, scroller = null) {
+  async function parseRowElement(
+    rowEl,
+    chatName,
+    options,
+    mediaCache,
+    scroller = null,
+    attemptedDownloads = null,
+    existingMap = null
+  ) {
     const dataId =
       rowEl.getAttribute('data-id') ||
       rowEl.querySelector('[data-id]')?.getAttribute('data-id') ||
@@ -895,8 +1454,10 @@
     // Media/attachment rows often lack data-pre-plain-text; recognize them so they are not dropped as system notices
     const hasMediaOrAttachmentNode = Boolean(
       rowEl.querySelector(
-        'img:not(.emoji), video, audio, [style*="url("], [data-icon="audio-play"], [data-icon^="ptt-"], [data-icon="media-play"], [data-icon="media-download"], [data-icon^="document"], [data-icon="sticker"], [data-icon="gif"], [data-icon="view-once"], [data-icon="recalled"], [data-testid="image-thumb"], [data-testid="audio-play"], [data-testid="media-play"], [data-testid="document-thumb"], [data-testid="sticker"], [data-testid="msg-meta"]'
-      ) || extractFallbackTime(rowEl)
+        'img:not(.emoji), video, audio, [style*="url("], [data-icon="audio-play"], [data-icon^="ptt-"], [data-icon="media-play"], [data-icon="media-download"], [data-icon="download"], [data-icon^="document"], [data-icon^="doc-"], [data-icon="sticker"], [data-icon="gif"], [data-icon="view-once"], [data-icon="recalled"], [data-testid="image-thumb"], [data-testid="audio-play"], [data-testid="media-play"], [data-testid="document-thumb"], [data-testid="document-thumbnail"], [data-testid="sticker"], [data-testid="msg-meta"]'
+      ) ||
+        hasDocumentCardSignature(rowEl) ||
+        extractFallbackTime(rowEl)
     );
 
     // If explicit markers didn't match, use WhatsApp Web's rendered left/right bubble alignment
@@ -937,9 +1498,29 @@
     // Quoted message
     const quote = extractQuotedMessage(rowEl);
 
-    // Media capture
+    // Media capture (images/stickers + full videos, audios, voice notes & documents)
     const media = options.includeMedia ? await captureBubbleMedia(rowEl, mediaCache) : [];
     const { type, attachmentLabel } = detectMessageTypeAndAttachments(rowEl, media, text);
+
+    const rowKey =
+      dataId ||
+      `${isOutgoing ? 'out' : 'in'}_${parsedMeta?.rawTimestamp || extractFallbackTime(rowEl)}_${type}_${text.slice(0, 32)}`;
+    const existingMsg = existingMap?.get(dataId || rowKey);
+    const alreadyHasFullFile = Boolean(
+      existingMsg?.media?.some((m) => m.kind === 'video' || m.kind === 'audio' || m.kind === 'document')
+    );
+
+    if (options.downloadFiles && !alreadyHasFullFile && attemptedDownloads) {
+      await captureFullAttachment(
+        rowEl,
+        type,
+        media,
+        mediaCache,
+        attemptedDownloads,
+        rowKey,
+        options
+      );
+    }
 
     let finalText = text || attachmentLabel;
     if (!finalText && media.length === 0) {
@@ -1221,6 +1802,7 @@
 
     const messageMap = new Map();
     const mediaCache = new Map();
+    const attemptedDownloads = new Set();
     let orderedIds = [];
     let staleRounds = 0;
     let pastDateFromRounds = 0;
@@ -1233,6 +1815,8 @@
     const initialScrollTop = scroller.scrollTop;
 
     try {
+      await setMediaHookActive(true);
+
       // Start from the bottom of the chat so messages below the initial viewport are not missed
       if (scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 40) {
         const jumpBottomBtn = mainPane.querySelector(
@@ -1291,7 +1875,15 @@
           const slice = rowEls.slice(i, i + BATCH_STEP);
 
           for (const rowEl of slice) {
-            const parsed = await parseRowElement(rowEl, chatName, options, mediaCache, scroller);
+            const parsed = await parseRowElement(
+              rowEl,
+              chatName,
+              options,
+              mediaCache,
+              scroller,
+              attemptedDownloads,
+              messageMap
+            );
             if (!parsed) continue;
 
             batchIds.push(parsed.id);
@@ -1302,17 +1894,23 @@
               newlyAddedInBatch++;
               totalMediaCount += parsed.media.length;
             } else if (parsed.media.length > 0) {
-              // Upgrade when media finishes loading OR replaces a tiny blurred preview thumbnail
-              const prevBytes = totalMediaDataBytes(existing.media);
-              const nextBytes = totalMediaDataBytes(parsed.media);
-              if (
-                parsed.media.length > existing.media.length ||
-                nextBytes > prevBytes * 1.25
-              ) {
-                totalMediaCount += parsed.media.length - existing.media.length;
-                existing.media = parsed.media;
-                if (existing.type === 'text' && parsed.type !== 'text') {
-                  existing.type = parsed.type;
+              // Never overwrite an already-captured full video/audio/document with a preview-only pass
+              const isRich = (m) => m.kind === 'video' || m.kind === 'audio' || m.kind === 'document';
+              const existingHasRich = existing.media.some(isRich);
+              const parsedHasRich = parsed.media.some(isRich);
+              if (!existingHasRich || parsedHasRich) {
+                const prevBytes = totalMediaDataBytes(existing.media);
+                const nextBytes = totalMediaDataBytes(parsed.media);
+                if (
+                  (!existingHasRich && parsedHasRich) ||
+                  parsed.media.length > existing.media.length ||
+                  nextBytes > prevBytes * 1.25
+                ) {
+                  totalMediaCount += parsed.media.length - existing.media.length;
+                  existing.media = parsed.media;
+                  if (existing.type === 'text' && parsed.type !== 'text') {
+                    existing.type = parsed.type;
+                  }
                 }
               }
             }
@@ -1447,6 +2045,7 @@
         error: err?.message || String(err),
       });
     } finally {
+      await setMediaHookActive(false);
       state.running = false;
       state.paused = false;
       state.stopMode = null;

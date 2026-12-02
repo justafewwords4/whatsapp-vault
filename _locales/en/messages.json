@@ -87,6 +87,10 @@
     "message": "Capture loaded images & stickers (for HTML, PDF & ZIP)",
     "description": "Checkbox label for capturing media"
   },
+  "downloadFilesLabel": {
+    "message": "Download videos, audios, voice notes & documents (PDF, Word, etc.)",
+    "description": "Checkbox label for downloading videos, audios, voice notes, and documents"
+  },
   "includeSystemLabel": {
     "message": "Include system notices (date markers, group changes)",
     "description": "Checkbox label for system messages"

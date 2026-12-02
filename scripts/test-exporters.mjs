@@ -120,6 +120,72 @@ const sampleDataset = {
       quote: null,
       media: [],
     },
+    {
+      index: 4,
+      id: 'false_123@c.us_VID',
+      direction: 'in',
+      sender: 'Ana López',
+      text: '[Video]',
+      timestampRaw: '19:08, 29/11/2026',
+      isoDate: '2026-11-29T19:08:00.000Z',
+      epochMs: Date.parse('2026-11-29T19:08:00.000Z'),
+      type: 'video',
+      quote: null,
+      media: [
+        {
+          kind: 'video',
+          mime: 'video/mp4',
+          filename: 'clip.mp4',
+          size: 12,
+          dataUrl: `data:video/mp4;base64,${Buffer.from('fake-mp4-data').toString('base64')}`,
+          alt: 'Video',
+        },
+      ],
+    },
+    {
+      index: 5,
+      id: 'true_123@c.us_AUD',
+      direction: 'out',
+      sender: 'You',
+      text: '[Audio 0:14]',
+      timestampRaw: '19:09, 29/11/2026',
+      isoDate: '2026-11-29T19:09:00.000Z',
+      epochMs: Date.parse('2026-11-29T19:09:00.000Z'),
+      type: 'audio',
+      quote: null,
+      media: [
+        {
+          kind: 'audio',
+          mime: 'audio/ogg',
+          filename: 'nota_voz.ogg',
+          size: 16,
+          dataUrl: `data:audio/ogg;base64,${Buffer.from('OggSfake-opus-data').toString('base64')}`,
+          alt: 'Audio',
+        },
+      ],
+    },
+    {
+      index: 6,
+      id: 'false_123@c.us_DOC',
+      direction: 'in',
+      sender: 'Ana López',
+      text: '[Document: Contrato 2026.pdf]',
+      timestampRaw: '19:10, 29/11/2026',
+      isoDate: '2026-11-29T19:10:00.000Z',
+      epochMs: Date.parse('2026-11-29T19:10:00.000Z'),
+      type: 'document',
+      quote: null,
+      media: [
+        {
+          kind: 'document',
+          mime: 'application/pdf',
+          filename: 'Contrato 2026.pdf',
+          size: 2048,
+          dataUrl: `data:application/pdf;base64,${Buffer.from('%PDF-1.4 fake pdf').toString('base64')}`,
+          alt: 'Contrato 2026.pdf',
+        },
+      ],
+    },
   ],
 };
 
@@ -141,7 +207,7 @@ assert.ok(csv.includes('""café""'), 'CSV must double-escape quotes per RFC 4180
 // JSON
 const jsonStr = exportToJson(sampleDataset);
 const parsedJson = JSON.parse(jsonStr);
-assert.equal(parsedJson.messages.length, 3);
+assert.equal(parsedJson.messages.length, 6);
 assert.equal(parsedJson.meta.chatName, sampleDataset.meta.chatName);
 
 // HTML (XSS escaping check)
@@ -149,6 +215,9 @@ const html = exportToHtml(sampleDataset);
 assert.ok(!html.includes('<script>alert(1)</script>'), 'HTML must escape raw script tags');
 assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'HTML must contain escaped script text');
 assert.ok(html.includes(`data:image/png;base64,${tinyPngBase64}`), 'Standalone HTML must embed image');
+assert.ok(html.includes('<video class="msg-video"'), 'Standalone HTML must embed playable video');
+assert.ok(html.includes('<audio class="msg-audio"'), 'Standalone HTML must embed playable audio');
+assert.ok(html.includes('download="Contrato 2026.pdf"'), 'Standalone HTML must embed downloadable PDF card');
 
 // ZIP (write to temp file and verify with system `unzip -t`)
 const zipBytes = await exportToZip(sampleDataset);
@@ -161,7 +230,10 @@ try {
   assert.ok(unzipTest.includes('chat.txt'), 'ZIP must contain chat.txt');
   assert.ok(unzipTest.includes('chat.csv'), 'ZIP must contain chat.csv');
   assert.ok(unzipTest.includes('chat.json'), 'ZIP must contain chat.json');
-  assert.ok(unzipTest.includes('media/media_0001.png'), 'ZIP must contain decoded media file');
+  assert.ok(unzipTest.includes('media/media_0001.png'), 'ZIP must contain decoded image file');
+  assert.ok(unzipTest.includes('media/0002_clip.mp4'), 'ZIP must contain decoded video file');
+  assert.ok(unzipTest.includes('media/0003_nota_voz.ogg'), 'ZIP must contain decoded audio file');
+  assert.ok(unzipTest.includes('media/0004_Contrato_2026.pdf'), 'ZIP must contain decoded PDF document');
 } finally {
   fs.unlinkSync(tmpZip);
 }

@@ -72,6 +72,18 @@ function renderDataset(dataset) {
 
     if (Array.isArray(msg.media) && msg.media.length > 0) {
       for (const item of msg.media) {
+        if (item.kind === 'video') {
+          bubble.appendChild(createEl('div', 'msg-attachment-badge', `🎬 ${item.filename || 'Video'}`));
+          continue;
+        }
+        if (item.kind === 'audio') {
+          bubble.appendChild(createEl('div', 'msg-attachment-badge', `🎤 ${item.filename || 'Audio'}`));
+          continue;
+        }
+        if (item.kind === 'document') {
+          bubble.appendChild(createEl('div', 'msg-attachment-badge', `📄 ${item.filename || item.alt || 'Document'}`));
+          continue;
+        }
         if (!item.dataUrl || !item.dataUrl.startsWith('data:image/')) continue;
         const fig = createEl('figure', 'msg-media');
         const img = document.createElement('img');
