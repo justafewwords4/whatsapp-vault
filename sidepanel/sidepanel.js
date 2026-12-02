@@ -30,8 +30,6 @@ const els = {
   btnRefresh: document.getElementById('btn-refresh'),
 
   extractForm: document.getElementById('extract-form'),
-  dateFrom: document.getElementById('date-from'),
-  dateTo: document.getElementById('date-to'),
   speed: document.getElementById('scroll-speed'),
   optMedia: document.getElementById('opt-media'),
   optSystem: document.getElementById('opt-system'),
@@ -324,13 +322,6 @@ els.extractForm.addEventListener('submit', async (e) => {
     if (!uiState.hasOpenChat) return;
   }
 
-  const dateFrom = els.dateFrom.value || null;
-  const dateTo = els.dateTo.value || null;
-  if (dateFrom && dateTo && dateFrom > dateTo) {
-    showToast(t('errorDateRange'), true);
-    return;
-  }
-
   await saveSettings();
 
   uiState.isExtracting = true;
@@ -347,8 +338,8 @@ els.extractForm.addEventListener('submit', async (e) => {
   const response = await sendToTab(uiState.activeTabId, {
     type: 'START_EXTRACTION',
     options: {
-      dateFrom,
-      dateTo,
+      dateFrom: null,
+      dateTo: null,
       speed: els.speed.value,
       includeMedia: els.optMedia.checked,
       includeSystem: els.optSystem.checked,
@@ -452,6 +443,12 @@ chrome.runtime.onMessage.addListener((message) => {
       } catch (err) {
         console.warn('[ChatVault] Could not cache dataset in IndexedDB:', err);
       }
+      
+      // Actualizar contadores finales
+      els.statMessages.textContent = String(messages.length);
+      els.statMedia.textContent = String(message.meta.mediaCount ?? 0);
+      els.statOldest.textContent = message.meta.oldestDate || '—';
+      
       renderExportCard(dataset);
       showToast(`${t('progressDone')} (${messages.length})`);
     })();
