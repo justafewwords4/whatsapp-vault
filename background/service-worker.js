@@ -9,19 +9,55 @@
 
 const WHATSAPP_ORIGIN = 'https://web.whatsapp.com';
 
-async function configureSidePanelBehavior() {
+async function isOnWhatsAppWeb(tabId) {
   try {
-    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-  } catch (err) {
-    console.error('[ChatVault SW] Failed to set side panel behavior:', err);
+    const tab = await chrome.tabs.get(tabId);
+    return Boolean(tab?.url?.startsWith(WHATSAPP_ORIGIN));
+  } catch {
+    return false;
   }
 }
 
-// Configure immediately on worker startup and on install/update
-configureSidePanelBehavior();
+async function configureSidePanelBehavior(tabId) {
+  const onWa = await isOnWhatsAppWeb(tabId);
+  try {
+    // Global behavior: clicking the toolbar icon opens the panel only on WhatsApp.
+    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: onWa });
+
+    if (!onWa && tabId != null) {
+      // Off WhatsApp: close the global panel for the window containing this tab.
+      // close({ tabId }) rejects when the panel is global, so use windowId instead.
+      try {
+        const tab = await chrome.tabs.get(tabId);
+        if (tab?.windowId != null) {
+          await chrome.sidePanel.close({ windowId: tab.windowId });
+        }
+      } catch (err) {
+        console.warn('[ChatVault SW] Failed to close side panel:', err);
+      }
+    }
+  } catch (err) {
+    console.error('[ChatVault SW] Failed to set side panel behavior/options:', err);
+  }
+}
+
+// Configure immediately on worker startup using the current active tab
+(async () => {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await configureSidePanelBehavior(tab?.id ?? null);
+  } catch {
+    // No active tab yet; ignore cleanly
+  }
+})();
 
 chrome.runtime.onInstalled.addListener(async (details) => {
-  await configureSidePanelBehavior();
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await configureSidePanelBehavior(tab?.id ?? null);
+  } catch {
+    // No active tab yet; ignore cleanly
+  }
 
   if (details.reason === 'install') {
     await chrome.storage.local.set({
@@ -36,9 +72,10 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   }
 });
 
-// Notify open side panel when the user switches or updates tabs
+// Keep panel behavior aligned with the active tab; notify the open panel
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   try {
+    await configureSidePanelBehavior(tabId);
     await chrome.runtime.sendMessage({ type: 'ACTIVE_TAB_CHANGED', tabId });
   } catch {
     // Side panel is not open; ignore cleanly
@@ -50,6 +87,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (!tab.active) return;
 
   try {
+    await configureSidePanelBehavior(tabId);
     await chrome.runtime.sendMessage({
       type: 'ACTIVE_TAB_CHANGED',
       tabId,

@@ -28,11 +28,11 @@
     "description": "Estado mientras verifica la pestaña"
   },
   "statusNotWhatsApp": {
-    "message": "Abre WhatsApp Web para comenzar",
+    "message": "No disponible — solo funciona en WhatsApp Web",
     "description": "Estado cuando no está en WhatsApp Web"
   },
   "statusNotWhatsAppHint": {
-    "message": "Cambia a una pestaña con web.whatsapp.com y abre cualquier conversación.",
+    "message": "ChatVault se desactiva fuera de https://web.whatsapp.com.",
     "description": "Ayuda cuando no está en WhatsApp Web"
   },
   "openWhatsAppBtn": {

@@ -47,6 +47,10 @@ const els = {
   btnStopKeep: document.getElementById('btn-stop-keep'),
   btnCancel: document.getElementById('btn-cancel'),
 
+  optionsCard: document.getElementById('options-card'),
+
+  panelBody: document.getElementById('panel-body'),
+
   exportCard: document.getElementById('export-card'),
   exportSummary: document.getElementById('export-summary'),
   formatBtns: Array.from(document.querySelectorAll('.format-btn')),
@@ -138,14 +142,22 @@ function renderStatus(mode, chatName = null) {
   els.statusHint.hidden = true;
 
   if (mode === 'not-wa') {
+    // Deactivation: keep status card visible, hide functional sections so the
+    // app is unavailable off WhatsApp (no extraction controls, no export).
+    els.optionsCard.hidden = true;
+    els.progressCard.hidden = true;
+    els.exportCard.hidden = true;
     els.statusDot.classList.add('dot-warn');
     els.statusHeading.textContent = t('statusNotWhatsApp');
     els.statusHint.textContent = t('statusNotWhatsAppHint');
     els.statusHint.hidden = false;
-    els.openWaWrap.hidden = false;
     els.btnStart.disabled = true;
     return;
   }
+
+  els.optionsCard.hidden = false;
+  els.progressCard.hidden = false;
+  els.exportCard.hidden = false;
 
   if (mode === 'no-chat') {
     els.statusDot.classList.add('dot-idle');

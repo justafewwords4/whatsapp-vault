@@ -28,11 +28,11 @@
     "description": "Status while checking tab"
   },
   "statusNotWhatsApp": {
-    "message": "Open WhatsApp Web to start",
+    "message": "Not available — only works on WhatsApp Web",
     "description": "Status when active tab is not WhatsApp Web"
   },
   "statusNotWhatsAppHint": {
-    "message": "Switch to a tab with web.whatsapp.com and open any conversation.",
+    "message": "ChatVault is deactivated outside https://web.whatsapp.com.",
     "description": "Hint when not on WhatsApp Web"
   },
   "openWhatsAppBtn": {
