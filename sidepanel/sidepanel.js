@@ -158,7 +158,8 @@ function renderStatus(mode, chatName = null) {
   els.optionsCard.hidden = false;
   // Progress card visibility is managed exclusively by showProgressUi() based on
   // whether an extraction is actually running — renderStatus must not force it open.
-  els.exportCard.hidden = false;
+  // Export card visibility is managed exclusively by renderExportCard() based on
+  // whether extracted data exists — renderStatus must not force it open either.
 
   if (mode === 'no-chat') {
     els.statusDot.classList.add('dot-idle');
@@ -209,6 +210,9 @@ async function refreshActiveTabStatus() {
     // "Extracting messages..." heading and the indeterminate bar only appear while
     // messages are actually being extracted; otherwise the card stays hidden.
     showProgressUi(uiState.isExtracting);
+    // Export card is driven by the cached dataset, so download formats only appear
+    // when extracted data exists; otherwise the card stays hidden.
+    renderExportCard(uiState.currentDataset);
     renderStatus('ready', info.chatName);
   } catch (err) {
     console.warn('[ChatVault] Tab check failed:', err);
